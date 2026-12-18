@@ -500,9 +500,10 @@ def _check_sizes(
     if not limits.margin_allowed and cash_needed > state.cash:
         v.append("order needs margin; margin is not allowed")
 
-    if cash_needed > limits.owner_yes_above:
+    owner_yes_above = limits.owner_yes_threshold(order.sleeve)
+    if cash_needed > owner_yes_above:
         result.approvals_needed.append(
-            f"order of {_fmt(cash_needed)} is above {limits.owner_yes_above}",
+            f"order of {_fmt(cash_needed)} is above {owner_yes_above}",
         )
 
 

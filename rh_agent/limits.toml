@@ -1,4 +1,5 @@
 # Owner's hard limits, copied from Section 3 of the project instructions (2026-12-18).
+# 2026-12-18: owner adopted the sleeve E (ETF dip basket) limit changes on a decision card.
 # Only the owner changes these values, in writing. Dollar amounts are fixed, never percentages
 # of equity. Values are strings so they load as exact decimals.
 
@@ -8,25 +9,29 @@ margin_allowed = false
 
 [loss]
 max_loss_per_trade = "10"
-max_daily_loss = "20"
-max_weekly_loss = "25"
-max_drawdown_from_peak = "30"   # kill switch
+max_daily_loss = "25"
+max_weekly_loss = "40"
+max_drawdown_from_peak = "70"   # kill switch
 
 [size]
 max_position = "40"
 max_gross = "200"
-max_net_long = "140"
+max_net_long = "150"
 
 [size.sleeve_caps]
 A = "40"
 B = "10"
 C = "20"
 D = "80"
+E = "150"                        # ETF dip basket
 
 [orders]
 max_open_orders = 10
 max_orders_per_day = 10
 owner_yes_above = "20"          # any single order above this needs the owner's yes, even in AUTO
+
+[orders.owner_yes_above_by_sleeve]
+E = "40"                         # dip basket slots are $37.50
 
 [liquidity]
 min_avg_daily_dollar_volume = "20000000"
@@ -43,6 +48,7 @@ A = "PROPOSE"
 B = "PROPOSE"
 C = "PROPOSE"
 D = "PROPOSE"
+E = "PROPOSE"                    # paper first (Section 5A)
 
 [strategies]
 # Section 5A: a strategy may only be placed after the owner approves it by name.

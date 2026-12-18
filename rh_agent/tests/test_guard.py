@@ -130,6 +130,34 @@ def test_order_above_20_needs_owner_yes(auto_limits):
     assert r.placement == OWNER_YES
 
 
+def test_sleeve_e_order_up_to_40_is_allowed_in_auto(auto_limits):
+    # 0.0535 shares * $700 = $37.45 (a dip-basket slot); stop 20% below risks $7.49.
+    lim = dataclasses.replace(auto_limits, modes={**auto_limits.modes, "E": "AUTO"})
+    order = equity_order(sleeve="E", quantity="0.0535", stop_price="560")
+    r = run(order, state(), equity_market(), lim)
+    assert r.violations == []
+    assert r.placement == ALLOWED
+
+
+def test_sleeve_e_order_above_40_needs_owner_yes(auto_limits):
+    lim = dataclasses.replace(auto_limits, modes={**auto_limits.modes, "E": "AUTO"})
+    order = equity_order(sleeve="E", quantity="0.058", stop_price="560")
+    r = run(order, state(), equity_market(), lim)
+    assert any("above 40" in a for a in r.approvals_needed)
+
+
+def test_sleeve_e_threshold_does_not_apply_to_other_sleeves(auto_limits):
+    order = equity_order(quantity="0.0535", stop_price="560")
+    r = run(order, state(), equity_market(), auto_limits)
+    assert any("above 20" in a for a in r.approvals_needed)
+
+
+def test_sleeve_e_defaults_to_propose(limits):
+    order = equity_order(sleeve="E", quantity="0.0535", stop_price="560")
+    r = run(order, state(), equity_market(), limits)
+    assert r.placement == BLOCKED
+
+
 def test_per_trade_loss_limit(auto_limits):
     # 0.025 shares * $500 stop distance = $12.50 at risk.
     r = run(equity_order(stop_price="200"), state(), equity_market(), auto_limits)
@@ -138,8 +166,8 @@ def test_per_trade_loss_limit(auto_limits):
 
 
 def test_loss_budget_shrinks_with_daily_loss(auto_limits):
-    # Down $15 today: only $5 of the $20 daily limit is left, so a $10-risk trade fails.
-    st = state(equity="185", cash="185", peak_equity="200")
+    # Down $20 today: only $5 of the $25 daily limit is left, so a $10-risk trade fails.
+    st = state(equity="180", cash="180", peak_equity="200")
     r = run(equity_order(quantity="0.025", stop_price="500"), st, equity_market(), auto_limits)
     assert any("left of the loss limits" in v for v in r.violations)
 
@@ -181,6 +209,7 @@ def test_gross_and_net_caps(auto_limits):
         {"symbol": "D1", "sleeve": "D", "quantity": "1", "market_value": "40"},
         {"symbol": "D2", "sleeve": "D", "quantity": "1", "market_value": "39.5"},
         {"symbol": "B1", "sleeve": "B", "quantity": "1", "market_value": "10"},
+        {"symbol": "E1", "sleeve": "E", "quantity": "1", "market_value": "10"},
     ]
     order = equity_order(quantity="0.001", stop_price="690")
     r = run(order, state(positions=positions), equity_market(), auto_limits)
@@ -193,7 +222,7 @@ def test_cash_floor(auto_limits):
 
 
 def test_kill_switch_blocks_opening(auto_limits):
-    r = run(equity_order(), state(equity="170", cash="170"), equity_market(), auto_limits)
+    r = run(equity_order(), state(equity="125", cash="125"), equity_market(), auto_limits)
     assert any("kill switch" in v for v in r.violations)
 
 
@@ -204,7 +233,7 @@ def test_latched_kill_switch_blocks_even_after_recovery(auto_limits):
 
 def test_weekly_limit(auto_limits):
     st = state(
-        equity="190", cash="190", week_start_equity="215", peak_equity="215", day_start_equity="190"
+        equity="190", cash="190", week_start_equity="235", peak_equity="235", day_start_equity="190"
     )
     r = run(equity_order(), st, equity_market(), auto_limits)
     assert any("weekly" in v for v in r.violations)

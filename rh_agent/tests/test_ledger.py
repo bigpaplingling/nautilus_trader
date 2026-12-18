@@ -34,7 +34,7 @@ def test_kill_switch_latches_and_needs_owner_note(tmp_path):
     limits = load_limits()
     led = Ledger()
     led.snapshot(Decimal(200), ts("2026-12-14T14:00:00+00:00"), limits)
-    led.snapshot(Decimal(170), ts("2026-12-14T15:00:00+00:00"), limits)
+    led.snapshot(Decimal(125), ts("2026-12-14T15:00:00+00:00"), limits)
     led.snapshot(Decimal(195), ts("2026-12-14T16:00:00+00:00"), limits)
     assert led.kill_switch_latched
     with pytest.raises(ValueError):

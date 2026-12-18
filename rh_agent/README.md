@@ -44,15 +44,15 @@ without the owner) and `computed` values (max loss, loss budget, exposure after 
 | --- | --- |
 | Max loss per trade $10, computed at the planned stop (equities) or premium / spread max loss (options), plus sale fees | Section 3 |
 | A trade's max loss also fits inside what is left of the daily, weekly and drawdown limits | agent-derived reading of "stop for the day" |
-| Daily loss $20, weekly loss $25: no new positions once hit | Section 3 |
-| Kill switch at $30 below peak: latched, no new positions until the owner resets it | Section 3 |
-| Position $40, sleeve caps A $40 / B $10 / C $20 / D $80, news position $10 | Section 3 |
-| Gross $200, net long $140, cash floor $50, no margin | Section 3 |
+| Daily loss $25, weekly loss $40: no new positions once hit | Section 3 |
+| Kill switch at $70 below peak: latched, no new positions until the owner resets it | Section 3 |
+| Position $40, sleeve caps A $40 / B $10 / C $20 / D $80 / E $150 (ETF dip basket), news position $10 | Section 3 |
+| Gross $200, net long $150, cash floor $50, no margin | Section 3 |
 | 10 open orders, 10 orders per day | Section 3 |
 | Equities, ETFs, options only; crypto, forex, futures, commodities banned; no shorting | Section 3 |
 | Liquidity: $20M ADV ($50M news), spread at most 0.10%; options OI 500+, spread at most 10% of mid | Section 3 |
 | Regular session only; placing outside regular hours needs the owner's yes; missing market hours blocks | Section 3, 4.2 |
-| Orders above $20 need the owner's yes | Section 3 |
+| Orders above $20 need the owner's yes ($40 for sleeve E) | Section 3 |
 | Options: limit only; long single leg OTM, delta 0.15 to 0.35, 21 to 60 DTE; two-leg same-expiry verticals; nothing inside 7 days | Section 7 (agent-derived option rules) |
 | Sleeves B and C enter with limit orders; market orders only in A and D; stop orders only to exit | Section 4.5 |
 | News entries capped at 1% above the pre-news price | Section 7B |

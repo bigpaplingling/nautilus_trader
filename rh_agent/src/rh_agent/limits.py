@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
-SLEEVES = ("A", "B", "C", "D")
+SLEEVES = ("A", "B", "C", "D", "E")
 MODES = ("PROPOSE", "CONFIRM", "AUTO")
 
 DEFAULT_LIMITS_PATH = Path(__file__).resolve().parents[2] / "limits.toml"
@@ -28,6 +28,7 @@ class Limits:
     max_open_orders: int
     max_orders_per_day: int
     owner_yes_above: Decimal
+    owner_yes_above_by_sleeve: dict[str, Decimal]
     min_adv: Decimal
     news_min_adv: Decimal
     max_spread_pct: Decimal
@@ -47,6 +48,10 @@ class Limits:
         """Return the sleeve's mode; a missing or unknown mode reads as PROPOSE (Section 2)."""
         mode = self.modes.get(sleeve, "PROPOSE")
         return mode if mode in MODES else "PROPOSE"
+
+    def owner_yes_threshold(self, sleeve: str) -> Decimal:
+        """Return the order size above which the owner's yes is needed, even in AUTO."""
+        return self.owner_yes_above_by_sleeve.get(sleeve, self.owner_yes_above)
 
 
 def _dec(value: object, name: str) -> Decimal:
@@ -70,6 +75,10 @@ def load_limits(path: str | Path | None = None) -> Limits:
     missing = [s for s in SLEEVES if s not in caps]
     if missing:
         raise ValueError(f"sleeve_caps missing sleeves: {missing}")
+    by_sleeve = raw["orders"].get("owner_yes_above_by_sleeve", {})
+    unknown = [s for s in by_sleeve if s not in SLEEVES]
+    if unknown:
+        raise ValueError(f"owner_yes_above_by_sleeve has unknown sleeves: {unknown}")
 
     return Limits(
         min_cash=_dec(raw["account"]["min_cash"], "min_cash"),
@@ -88,6 +97,10 @@ def load_limits(path: str | Path | None = None) -> Limits:
         max_open_orders=int(raw["orders"]["max_open_orders"]),
         max_orders_per_day=int(raw["orders"]["max_orders_per_day"]),
         owner_yes_above=_dec(raw["orders"]["owner_yes_above"], "owner_yes_above"),
+        owner_yes_above_by_sleeve={
+            s: _dec(v, f"owner_yes_above_by_sleeve.{s}")
+            for s, v in by_sleeve.items()
+        },
         min_adv=_dec(raw["liquidity"]["min_avg_daily_dollar_volume"], "min_adv"),
         news_min_adv=_dec(raw["liquidity"]["news_min_avg_daily_dollar_volume"], "news_min_adv"),
         max_spread_pct=_dec(raw["liquidity"]["max_spread_pct_of_price"], "max_spread_pct"),
