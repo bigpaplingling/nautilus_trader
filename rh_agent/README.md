@@ -143,3 +143,20 @@ per run, long-only equities, no options backtesting yet, fills assume the open p
 - SEC Section 31 fee rate advisory, fiscal 2026:
   https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2
 - FINRA TAF schedule: https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule
+
+## Portfolio research (optional, numpy + pandas)
+
+`rh_agent.research` runs broad strategy searches on a daily total-return panel: synthetic
+daily-reset leveraged sleeves, T-bill cash and borrowing, turnover costs, anchored walk-forward
+selection per family, block-bootstrap p-values against SPY, and cost and execution-delay stress.
+It is research only and never touches the account or the limits.
+
+```bash
+uv pip install -e '.[research]'
+python -m rh_agent.research.run panel.pkl out/      # all families, walk-forward, summary.csv
+python -m rh_agent.research.robust panel.pkl out/   # variant share, 1-3x costs, +1 day lag, fixed specs
+```
+
+`panel.pkl` holds `R` (daily total returns), `rf` (daily T-bill), `vix`, `close` and `open`;
+`rh_agent.research.data.load_panel` builds the price frames from saved `get_equity_historicals`
+responses.
