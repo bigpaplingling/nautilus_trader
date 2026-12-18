@@ -1,0 +1,60 @@
+# Owner's hard limits, copied from Section 3 of the project instructions (2026-12-18).
+# Only the owner changes these values, in writing. Dollar amounts are fixed, never percentages
+# of equity. Values are strings so they load as exact decimals.
+
+[account]
+min_cash = "50"
+margin_allowed = false
+
+[loss]
+max_loss_per_trade = "10"
+max_daily_loss = "20"
+max_weekly_loss = "25"
+max_drawdown_from_peak = "30"   # kill switch
+
+[size]
+max_position = "40"
+max_gross = "200"
+max_net_long = "140"
+
+[size.sleeve_caps]
+A = "40"
+B = "10"
+C = "20"
+D = "80"
+
+[orders]
+max_open_orders = 10
+max_orders_per_day = 10
+owner_yes_above = "20"          # any single order above this needs the owner's yes, even in AUTO
+
+[liquidity]
+min_avg_daily_dollar_volume = "20000000"
+news_min_avg_daily_dollar_volume = "50000000"
+max_spread_pct_of_price = "0.10"        # stocks and ETFs, percent
+option_min_open_interest = 500
+option_max_spread_pct_of_mid = "10"     # percent
+
+[news]
+max_limit_above_pre_news_pct = "1"
+
+[modes]                          # PROPOSE, CONFIRM or AUTO; anything else reads as PROPOSE
+A = "PROPOSE"
+B = "PROPOSE"
+C = "PROPOSE"
+D = "PROPOSE"
+
+[strategies]
+# Section 5A: a strategy may only be placed after the owner approves it by name.
+approved = []
+
+# ---- Agent-derived rules (written in Section 7 as [agent-derived] or added by the guard). ----
+[options]
+long_delta_min = "0.15"
+long_delta_max = "0.35"
+long_min_dte = 21
+long_max_dte = 60
+min_dte_any = 8                  # never hold into the last 7 days before expiry
+
+[data]
+max_quote_age_seconds = 60       # agent-derived: Section 4.8 says stop on stale data

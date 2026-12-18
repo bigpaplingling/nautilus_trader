@@ -1,0 +1,1 @@
+"""Daily-bar backtest harness."""
