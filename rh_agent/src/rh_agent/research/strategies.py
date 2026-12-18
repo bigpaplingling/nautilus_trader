@@ -183,3 +183,107 @@ def vrp_regime(R, vix, base, threshold, lev, rv_lb=20):
 def vix_level(R, vix, base, cap, lev):
     on = (vix < cap).astype(float)
     return exposure_to_weights(on * lev, base) if lev > 1 else pd.DataFrame({base: on})
+
+
+# ---- F9-F12 support and resistance -------------------------------------------------------------
+# All use daily high, low and close (split-adjusted prices, not total-return), decided at the close.
+def _hold(entry: np.ndarray, exit_: np.ndarray) -> np.ndarray:
+    pos = np.zeros(len(entry))
+    inpos = False
+    for i in range(len(entry)):
+        if inpos and exit_[i]:
+            inpos = False
+        elif not inpos and entry[i]:
+            inpos = True
+        pos[i] = 1.0 if inpos else 0.0
+    return pos
+
+
+def _col(base: str, lev: int) -> str:
+    return base if lev == 1 else f"{base}x{lev}"
+
+
+def donchian(high, low, close, base, n_entry, n_exit, lev):
+    """Breakout: enter when the close clears the highest high of the prior ``n_entry`` days (resistance);
+    exit when it breaks the lowest low of the prior ``n_exit`` days (support)."""
+    h, lo, c = high[base], low[base], close[base]
+    entry = (c > h.shift(1).rolling(n_entry).max()).to_numpy()
+    exit_ = (c < lo.shift(1).rolling(n_exit).min()).to_numpy()
+    return pd.DataFrame({_col(base, lev): _hold(entry, exit_)}, index=c.index)
+
+
+def donchian_basket(high, low, close, universe, n_entry, n_exit):
+    """Donchian on each asset of a basket, equal 1/N slot per asset (unused slots in cash)."""
+    w = {}
+    for a in universe:
+        h, lo, c = high[a], low[a], close[a]
+        entry = (c > h.shift(1).rolling(n_entry).max()).to_numpy()
+        exit_ = (c < lo.shift(1).rolling(n_exit).min()).to_numpy()
+        w[a] = _hold(entry, exit_) / len(universe)
+    return pd.DataFrame(w, index=close.index)
+
+
+def swing_points(high: pd.Series, low: pd.Series, k: int):
+    """Latest confirmed swing high and low. A swing high at day j is the highest high of days j-k..j+k;
+    it is only known (confirmed) at day j+k, so the level is shifted forward k days."""
+    win = 2 * k + 1
+    is_sh = high == high.rolling(win, center=True).max()
+    is_sl = low == low.rolling(win, center=True).min()
+    sh = high.where(is_sh).shift(k).ffill()
+    sl = low.where(is_sl).shift(k).ffill()
+    return sh, sl
+
+
+def swing_break(high, low, close, base, k, lev):
+    """Enter when the close breaks above the latest confirmed swing high (resistance); exit when it
+    breaks below the latest confirmed swing low (support)."""
+    sh, sl = swing_points(high[base], low[base], k)
+    c = close[base]
+    pos = _hold((c > sh).to_numpy(), (c < sl).to_numpy())
+    return pd.DataFrame({_col(base, lev): pos}, index=c.index)
+
+
+def support_bounce(high, low, close, base, n, band, stop, max_days, lev):
+    """Buy a test of support that holds: today's low reaches within ``band`` of the prior ``n``-day low
+    while the close stays above it. Exit at the prior ``n``-day high (resistance), on a close more than
+    ``stop`` below the support level, or after ``max_days``."""
+    h, lo, c = high[base].to_numpy(), low[base].to_numpy(), close[base].to_numpy()
+    sup = low[base].shift(1).rolling(n).min().to_numpy()
+    res = high[base].shift(1).rolling(n).max().to_numpy()
+    pos = np.zeros(len(c))
+    inpos, lvl, days = False, 0.0, 0
+    for i in range(len(c)):
+        if inpos:
+            days += 1
+            if c[i] >= res[i] or c[i] < lvl * (1 - stop) or days >= max_days:
+                inpos = False
+        elif not np.isnan(sup[i]) and lo[i] <= sup[i] * (1 + band) and c[i] > sup[i]:
+            inpos, lvl, days = True, sup[i], 0
+        pos[i] = 1.0 if inpos else 0.0
+    return pd.DataFrame({_col(base, lev): pos}, index=close.index)
+
+
+def pivot_levels(high: pd.Series, low: pd.Series, close: pd.Series, period: str):
+    """Classic floor pivots from the previous completed day (``D``) or week (``W``)."""
+    if period == "D":
+        H, L, C = high.shift(1), low.shift(1), close.shift(1)
+    else:
+        wk = close.index.to_period("W")
+        agg = pd.DataFrame({"H": high.groupby(wk).max(), "L": low.groupby(wk).min(), "C": close.groupby(wk).last()})
+        prev = agg.shift(1).reindex(wk)
+        prev.index = close.index
+        H, L, C = prev.H, prev.L, prev.C
+    P = (H + L + C) / 3
+    return {"P": P, "S1": 2 * P - H, "R1": 2 * P - L, "S2": P - (H - L), "R2": P + (H - L)}
+
+
+def pivot_trade(high, low, close, base, period, mode, level, lev):
+    """``revert``: buy a close below S1/S2, exit on a close back above the pivot P.
+    ``break``: buy a close above R1/R2, exit on a close back below P."""
+    lv = pivot_levels(high[base], low[base], close[base], period)
+    c = close[base]
+    if mode == "revert":
+        entry, exit_ = c < lv[level], c > lv["P"]
+    else:
+        entry, exit_ = c > lv[level], c < lv["P"]
+    return pd.DataFrame({_col(base, lev): _hold(entry.to_numpy(), exit_.to_numpy())}, index=c.index)

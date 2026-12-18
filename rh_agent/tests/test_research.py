@@ -74,3 +74,25 @@ def test_walk_forward_uses_only_past_years():
     assert [y for y, _ in picks] == [2013, 2014]
     assert picks[0][1] == "early"  # chosen on 2010-2012 only, even though it loses in 2013
     assert perf(oos, rf).cagr < 0.5
+
+
+def test_swing_points_are_known_only_after_confirmation():
+    from rh_agent.research.strategies import swing_points
+
+    idx = pd.bdate_range("2021-01-01", periods=9)
+    high = pd.Series([1, 2, 5, 2, 1, 1, 1, 1, 1], index=idx, dtype=float)
+    low = high - 0.5
+    sh, _ = swing_points(high, low, 2)
+    # peak on day 2 needs days 3 and 4 to confirm it, so the level appears on day 4, not before
+    assert sh.iloc[:4].isna().all()
+    assert sh.iloc[4] == 5.0
+
+
+def test_donchian_uses_prior_days_only():
+    from rh_agent.research.strategies import donchian
+
+    idx = pd.bdate_range("2021-01-01", periods=6)
+    close = pd.DataFrame({"SPY": [10, 10, 10, 11, 9, 9]}, index=idx, dtype=float)
+    high, low = close + 0.1, close - 0.1
+    w = donchian(high, low, close, "SPY", 3, 2, 1)["SPY"]
+    assert list(w) == [0, 0, 0, 1, 0, 0]
